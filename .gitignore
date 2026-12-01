@@ -1,0 +1,10 @@
+.env
+*.key
+*.pem
+*.bak
+data/
+config/
+cache/
+transcodes/
+appdata/
+__pycache__/

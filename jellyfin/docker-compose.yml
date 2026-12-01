@@ -1,0 +1,109 @@
+services:
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Winnipeg
+    volumes:
+      - /home/c4s/media-stack/appdata/jellyfin:/config
+      - /mnt/media:/data
+    ports:
+      #8096 is the default port for jellyfin
+      #right side is the application port, left side is my chosen port
+      - "8096:8096"
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Winnipeg
+      - WEBUI_PORT=8080
+    volumes:
+      - /home/c4s/media-stack/appdata/qbittorrent:/config
+      - /mnt/media:/data
+   # ports:
+      #6881 p2p traffic port
+      #8080 port for managing downloads in your browser
+      #8080 also connects to sonarr and radarr
+     # - "8080:8080"
+     # - "6881:6881"
+     # - "6881:6881/udp"
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Winnipeg
+    volumes:
+      - /home/c4s/media-stack/appdata/radarr:/config
+      - /mnt/media:/data
+    ports:
+      - "7878:7878"
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Winnipeg
+    volumes:
+      - /home/c4s/media-stack/appdata/sonarr:/config
+      - /mnt/media:/data
+    ports:
+      - "8989:8989"
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Winnipeg
+    volumes:
+      - /home/c4s/media-stack/appdata/prowlarr:/config
+    ports:
+      - "9696:9696"
+    restart: unless-stopped
+
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - VPN_SERVICE_PROVIDER=airvpn
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_PRESHARED_KEY=${WIREGUARD_PRESHARED_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES} # e.g. 10.x.x.x/32 (omit IPv6 unless IPv6 is enabled)
+      - FIREWALL_VPN_INPUT_PORTS=${FIREWALL_VPN_INPUT_PORTS}
+      # Optional: use SERVER_COUNTRIES=Canada or set WIREGUARD_ENDPOINT_IP / WIREGUARD_ENDPOINT_PORT if locking to a specific server
+    volumes:
+      - /home/c4s/media-stack/appdata/gluetun:/gluetun
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  byparr:
+    image: ghcr.io/thephaseless/byparr:latest
+    container_name: byparr
+    restart: unless-stopped
+    ports:
+      - "8191:8191"
